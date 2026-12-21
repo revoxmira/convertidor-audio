@@ -1,0 +1,1142 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Convertidor de audio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Public+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f6f4ef; --surface:#ffffff; --card:#efece4; --card2:#f1eee6;
+    --ink:#24211b; --muted:#6e695c; --faint:#98917f;
+    --line:#e2dccf; --line2:#d4cdbb;
+    --blue:#1773d6; --blue-dark:#0f5cb0; --blue-tint:#e8f2fd;
+    --green:#0e5c46; --green-tint:#e2f0e9;
+    --red:#b3261e; --red-tint:#fbeae8;
+    --amber:#8a5a00; --amber-tint:#fbf0d7;
+    --shadow:0 18px 50px rgba(60,52,30,.10), 0 2px 10px rgba(60,52,30,.06);
+    --radius:24px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#161512; --surface:#201e1a; --card:#24221d; --card2:#24221d;
+      --ink:#f2efe7; --muted:#aaa393; --faint:#7e7869;
+      --line:#35322a; --line2:#454136;
+      --blue:#4da3ff; --blue-dark:#2f83e0; --blue-tint:#1b2c42;
+      --green:#5fc9a4; --green-tint:#17332a;
+      --red:#ff9a92; --red-tint:#3d201d;
+      --amber:#f0c36d; --amber-tint:#38300f;
+      --shadow:0 18px 50px rgba(0,0,0,.45), 0 2px 10px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Public Sans",-apple-system,"Segoe UI",sans-serif;
+    font-size:16px; line-height:1.55;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    -webkit-font-smoothing:antialiased;
+  }
+  button,select,input{font:inherit}
+  button{cursor:pointer}
+  button:disabled{cursor:not-allowed;opacity:.45}
+  :focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:8px}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+
+  /* ---------- Hero ---------- */
+  .hero{text-align:center;padding:52px 20px 8px}
+  .hero h1{
+    font-family:"Newsreader",Georgia,serif;font-weight:600;
+    font-size:clamp(2.5rem,7vw,4.2rem);line-height:1.04;letter-spacing:-.01em;
+    margin:0 auto 18px;max-width:14ch;
+  }
+  .hero p.lead{margin:0 auto;max-width:62ch;color:var(--muted);font-size:clamp(1rem,2.6vw,1.16rem)}
+  .hero p.lead strong{color:var(--ink)}
+  .pills{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:22px auto 0}
+  .pill{
+    display:inline-flex;align-items:center;gap:7px;padding:7px 14px;border-radius:999px;
+    background:var(--surface);border:1px solid var(--line);font-size:.85rem;font-weight:600;color:var(--muted);
+  }
+  .pill svg{width:15px;height:15px;flex:none}
+  .pill.priv{color:var(--green);background:var(--green-tint);border-color:transparent}
+
+  /* ---------- Converter card ---------- */
+  .tool{
+    background:var(--surface);border:1px solid var(--line);border-radius:28px;
+    box-shadow:var(--shadow);padding:26px;margin:34px auto 0;max-width:880px;
+  }
+  .step-head{display:flex;align-items:center;gap:12px;margin:6px 0 14px}
+  .step-head:not(:first-child){margin-top:30px}
+  .step-num{
+    width:30px;height:30px;flex:none;border-radius:50%;background:var(--blue-tint);color:var(--blue);
+    display:grid;place-items:center;font-weight:800;font-size:.95rem;
+  }
+  .step-head h2{font-size:1.08rem;margin:0;font-weight:700}
+  .step-head .hint{margin-left:auto;font-size:.83rem;color:var(--faint);text-align:right}
+
+  .drop{
+    border:2px dashed var(--line2);border-radius:20px;padding:34px 20px 26px;text-align:center;
+    background:var(--card2);transition:border-color .15s,background .15s;cursor:pointer;
+  }
+  .drop:hover,.drop.over{border-color:var(--blue);background:var(--blue-tint)}
+  .drop svg{width:44px;height:44px;color:var(--faint);margin-bottom:8px}
+  .drop.over svg,.drop:hover svg{color:var(--blue)}
+  .drop .big{font-weight:700;font-size:1.05rem}
+  .drop .small{color:var(--muted);font-size:.86rem;margin-top:6px;overflow-wrap:anywhere}
+  .drop .exts{color:var(--faint);font-size:.78rem;margin-top:10px;line-height:1.7;overflow-wrap:anywhere}
+
+  .files{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px}
+  .file{
+    border:1px solid var(--line);border-radius:16px;padding:13px 15px;background:var(--surface);
+  }
+  .file-top{display:flex;align-items:center;gap:12px}
+  .file-ico{
+    width:42px;height:42px;flex:none;border-radius:12px;background:var(--blue-tint);color:var(--blue);
+    display:grid;place-items:center;
+  }
+  .file-ico svg{width:21px;height:21px}
+  .file-meta{min-width:0;flex:1}
+  .file-name{font-weight:700;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .file-sub{color:var(--muted);font-size:.82rem}
+  .icon-btn{
+    width:40px;height:40px;flex:none;border-radius:11px;border:1px solid var(--line);
+    background:transparent;color:var(--muted);display:grid;place-items:center;
+  }
+  .icon-btn:hover{color:var(--red);border-color:var(--red)}
+  .icon-btn svg{width:18px;height:18px}
+  .bar{height:8px;border-radius:99px;background:var(--card);margin-top:12px;overflow:hidden;display:none}
+  .bar.on{display:block}
+  .bar i{display:block;height:100%;width:0;background:var(--blue);border-radius:99px;transition:width .25s}
+  .file-status{font-size:.85rem;color:var(--muted);margin-top:9px;display:none}
+  .file-status.on{display:block}
+  .file-status.err{color:var(--red)}
+  .file-status.ok{color:var(--green);font-weight:600}
+  .result{display:none;margin-top:12px;gap:10px;flex-wrap:wrap;align-items:center}
+  .result.on{display:flex}
+  .result audio{flex:1 1 220px;min-width:0;height:40px}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    min-height:46px;padding:10px 20px;border-radius:13px;border:1px solid transparent;
+    font-weight:700;font-size:.96rem;text-decoration:none;transition:background .15s,border-color .15s;
+  }
+  .btn svg{width:18px;height:18px;flex:none}
+  .btn-primary{background:var(--blue);color:#fff}
+  .btn-primary:hover:not(:disabled){background:var(--blue-dark)}
+  @media (prefers-color-scheme: dark){.btn-primary{color:#0b1522}}
+  .btn-ghost{background:transparent;border-color:var(--line2);color:var(--ink)}
+  .btn-ghost:hover:not(:disabled){border-color:var(--blue);color:var(--blue)}
+  .btn-green{background:var(--green);color:#fff}
+  @media (prefers-color-scheme: dark){.btn-green{color:#0a1f17}}
+
+  /* ---------- Format selector ---------- */
+  .formats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .fmt{
+    text-align:left;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);
+    border-radius:16px;padding:13px 14px 11px;min-height:76px;position:relative;
+    transition:border-color .13s,background .13s;
+  }
+  .fmt:hover{border-color:var(--blue)}
+  .fmt .fname{font-weight:800;font-size:1.02rem;letter-spacing:.01em;display:flex;align-items:center;gap:7px}
+  .fmt .fuse{display:block;color:var(--muted);font-size:.78rem;line-height:1.35;margin-top:3px}
+  .fmt .fqual{display:block;color:var(--faint);font-size:.74rem;font-weight:600;margin-top:6px}
+  .fmt[aria-checked="true"]{border-color:var(--blue);background:var(--blue-tint)}
+  .fmt .check{
+    position:absolute;top:10px;right:10px;width:20px;height:20px;border-radius:50%;
+    background:var(--blue);color:#fff;display:none;place-items:center;
+  }
+  @media (prefers-color-scheme: dark){.fmt .check{color:#0b1522}}
+  .fmt .check svg{width:12px;height:12px}
+  .fmt[aria-checked="true"] .check{display:grid}
+
+  .quality{
+    margin-top:16px;border:1px solid var(--line);border-radius:18px;padding:18px;
+    background:var(--card2);display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;
+  }
+  .q-field label{display:block;font-size:.82rem;font-weight:700;color:var(--muted);margin-bottom:7px}
+  .q-field select{
+    width:100%;min-height:46px;padding:9px 12px;border-radius:12px;
+    border:1.5px solid var(--line2);background:var(--surface);color:var(--ink);font-weight:600;
+  }
+  .seg{display:flex;border:1.5px solid var(--line2);border-radius:12px;overflow:hidden;background:var(--surface)}
+  .seg button{
+    flex:1;min-height:46px;border:0;background:transparent;color:var(--muted);
+    font-weight:700;font-size:.88rem;padding:6px 4px;
+  }
+  .seg button[aria-pressed="true"]{background:var(--blue);color:#fff}
+  @media (prefers-color-scheme: dark){.seg button[aria-pressed="true"]{color:#0b1522}}
+  [hidden]{display:none !important}
+  .q-field label.switch-row{display:flex;align-items:center;gap:12px;min-height:46px;cursor:pointer;margin-bottom:0;font-size:1rem;color:var(--ink)}
+  .switch-row input{position:absolute;opacity:0;width:1px;height:1px}
+  .switch{
+    width:50px;height:29px;flex:none;border-radius:99px;background:var(--line2);position:relative;transition:background .15s;
+  }
+  .switch::after{
+    content:"";position:absolute;top:3px;left:3px;width:23px;height:23px;border-radius:50%;
+    background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:left .15s;
+  }
+  .switch-row input:checked + .switch{background:var(--blue)}
+  .switch-row input:checked + .switch::after{left:24px}
+  .switch-row input:focus-visible + .switch{outline:3px solid var(--blue);outline-offset:2px}
+  .switch-txt{font-weight:600;font-size:.92rem}
+  .switch-txt small{display:block;color:var(--muted);font-weight:400;font-size:.79rem}
+  .estimate{grid-column:1/-1;font-size:.87rem;color:var(--muted)}
+  .estimate strong{color:var(--ink)}
+
+  .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px;align-items:center}
+  .actions .btn-primary{flex:1 1 260px;min-height:56px;font-size:1.05rem;border-radius:15px}
+  .global-status{display:none;margin-top:16px;padding:13px 16px;border-radius:14px;font-size:.92rem}
+  .global-status.on{display:block}
+  .global-status.info{background:var(--blue-tint);color:var(--ink)}
+  .global-status.err{background:var(--red-tint);color:var(--red)}
+  .global-status.warn{background:var(--amber-tint);color:var(--amber)}
+
+  /* ---------- Sections below ---------- */
+  section.block{padding:64px 0 6px}
+  section.block > h2{
+    font-family:"Newsreader",Georgia,serif;font-weight:600;text-align:center;
+    font-size:clamp(1.9rem,5vw,2.7rem);margin:0 0 14px;line-height:1.12;
+  }
+  section.block > p.sub{text-align:center;color:var(--muted);max-width:68ch;margin:0 auto 34px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .card{background:var(--card);border-radius:var(--radius);padding:26px}
+  .card .num{
+    width:34px;height:34px;border-radius:50%;background:var(--surface);color:var(--blue);
+    display:grid;place-items:center;font-weight:800;margin-bottom:14px;
+  }
+  .card .cico{
+    width:42px;height:42px;border-radius:13px;background:var(--surface);color:var(--ink);
+    display:grid;place-items:center;margin-bottom:14px;
+  }
+  .card .cico svg{width:21px;height:21px}
+  .card h3{margin:0 0 10px;font-size:1.05rem;line-height:1.35}
+  .card p{margin:0;color:var(--muted);font-size:.94rem}
+  .card ul{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px;font-size:.9rem}
+  .card ul li{padding-left:24px;position:relative}
+  .card ul li::before{
+    content:"";position:absolute;left:2px;top:6px;width:12px;height:7px;
+    border-left:2.5px solid var(--blue);border-bottom:2.5px solid var(--blue);transform:rotate(-48deg);
+  }
+
+  .guide{max-width:880px;margin:0 auto;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--surface)}
+  .guide-row{display:grid;grid-template-columns:150px 1fr;gap:18px;padding:17px 22px;border-top:1px solid var(--line);align-items:baseline}
+  .guide-row:first-child{border-top:0}
+  .guide-row .gfmt{font-weight:800}
+  .guide-row .gfmt span{display:block;font-weight:600;color:var(--faint);font-size:.78rem}
+  .guide-row p{margin:0;color:var(--muted);font-size:.94rem}
+
+  .faq{max-width:880px;margin:0 auto;display:grid;gap:10px}
+  .faq details{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:4px 20px}
+  .faq summary{cursor:pointer;font-weight:700;padding:15px 0;min-height:44px;display:flex;align-items:center}
+  .faq details p{margin:0 0 17px;color:var(--muted);font-size:.95rem}
+
+  footer{padding:56px 20px 40px;text-align:center;color:var(--faint);font-size:.87rem}
+  footer a{color:var(--muted)}
+
+  @media (max-width:820px){
+    .grid3{grid-template-columns:1fr}
+    .formats{grid-template-columns:repeat(3,1fr)}
+  }
+  @media (max-width:560px){
+    .hero{padding-top:36px}
+    .tool{padding:19px 15px;border-radius:22px}
+    .formats{grid-template-columns:repeat(3,1fr);gap:8px}
+    .fmt{padding:11px 10px 9px;min-height:70px;border-radius:14px}
+    .fmt .fname{font-size:.94rem}
+    .fmt .fuse{font-size:.71rem}
+    .fmt .check{top:7px;right:7px;width:17px;height:17px}
+    .guide-row{grid-template-columns:1fr;gap:4px;padding:15px 18px}
+    .step-head .hint{display:none}
+    .drop{padding:28px 14px 22px}
+    .actions .btn{flex:1 1 100%}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *{transition:none !important}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero wrap">
+  <h1>Convertidor de audio online</h1>
+  <p class="lead">Convierte archivos de audio entre <strong>MP3, WAV, M4A, AAC, FLAC, OGG, Opus, WMA, AIFF, AU, CAF y MP2</strong> directamente en tu navegador. Elige el archivo, elige el formato de salida y descárgalo en segundos. También extrae el audio de tus vídeos.</p>
+  <div class="pills">
+    <span class="pill priv">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+      Tu archivo no sale de tu dispositivo
+    </span>
+    <span class="pill">Sin registro</span>
+    <span class="pill">Sin marca de agua</span>
+    <span class="pill">12 formatos de salida</span>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="tool" id="tool">
+    <!-- Paso 1 -->
+    <div class="step-head">
+      <span class="step-num">1</span>
+      <h2>Elige tu archivo de audio o vídeo</h2>
+      <span class="hint">Puedes añadir varios</span>
+    </div>
+    <div class="drop" id="drop" role="button" tabindex="0" aria-label="Arrastra tu archivo aquí o pulsa para explorar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 16l-4-4-4 4"/><path d="M12 12v9"/><path d="M20.4 16.6A5 5 0 0 0 18 7h-1.3A8 8 0 1 0 4 15.3"/></svg>
+      <div class="big">Arrastra tu archivo aquí o pulsa para explorar</div>
+      <div class="small">También puedes pegar un archivo copiado (Ctrl+V). Si es un vídeo, se extrae solo la pista de audio.</div>
+      <div class="exts">.3g2 .3gp .aac .aif .aiff .amr .au .avi .caf .flac .flv .m4a .m4v .mkv .mov .mp2 .mp3 .mp4 .mpeg .mpg .oga .ogg .ogv .opus .wav .webm .wma .wmv</div>
+    </div>
+    <input type="file" id="fileInput" hidden multiple
+      accept=".3g2,.3gp,.aac,.aif,.aiff,.amr,.au,.avi,.caf,.flac,.flv,.m4a,.m4v,.mkv,.mov,.mp2,.mp3,.mp4,.mpeg,.mpg,.oga,.ogg,.ogv,.opus,.wav,.webm,.wma,.wmv,audio/*,video/*">
+    <ul class="files" id="fileList"></ul>
+
+    <!-- Paso 2 -->
+    <div class="step-head">
+      <span class="step-num">2</span>
+      <h2>Elige el formato de salida</h2>
+      <span class="hint" id="fmtHint">MP3 · 192 kbps</span>
+    </div>
+    <div class="formats" id="formats" role="radiogroup" aria-label="Formato de salida"></div>
+
+    <div class="quality" id="quality">
+      <div class="q-field" id="bitrateField">
+        <label for="bitrate" id="bitrateLabel">Bitrate (calidad)</label>
+        <select id="bitrate"></select>
+      </div>
+      <div class="q-field" id="bitsField" hidden>
+        <label for="bits">Profundidad de bits</label>
+        <select id="bits"></select>
+      </div>
+      <div class="q-field" id="flacField" hidden>
+        <label for="flacLevel">Compresión FLAC</label>
+        <select id="flacLevel">
+          <option value="0">0 · rápida, archivo mayor</option>
+          <option value="5" selected>5 · equilibrada</option>
+          <option value="8">8 · máxima, más lenta</option>
+        </select>
+      </div>
+      <div class="q-field">
+        <label for="sampleRate">Frecuencia de muestreo</label>
+        <select id="sampleRate">
+          <option value="" selected>Original del archivo</option>
+          <option value="22050">22,05 kHz</option>
+          <option value="32000">32 kHz</option>
+          <option value="44100">44,1 kHz (CD)</option>
+          <option value="48000">48 kHz (vídeo / radio)</option>
+          <option value="96000">96 kHz</option>
+        </select>
+      </div>
+      <div class="q-field">
+        <label>Canales</label>
+        <div class="seg" id="channels" role="group" aria-label="Canales">
+          <button type="button" data-ch="" aria-pressed="true">Original</button>
+          <button type="button" data-ch="1" aria-pressed="false">Mono</button>
+          <button type="button" data-ch="2" aria-pressed="false">Estéreo</button>
+        </div>
+      </div>
+      <div class="q-field">
+        <label>Volumen</label>
+        <label class="switch-row">
+          <input type="checkbox" id="normalize">
+          <span class="switch" aria-hidden="true"></span>
+          <span class="switch-txt">Normalizar<small>Iguala el nivel a −16 LUFS, ideal para voz</small></span>
+        </label>
+      </div>
+      <div class="estimate" id="estimate"></div>
+    </div>
+
+    <!-- Paso 3 -->
+    <div class="step-head">
+      <span class="step-num">3</span>
+      <h2>Convierte y descarga</h2>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" id="convertBtn" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h13l-3-3"/><path d="M20 17H7l3 3"/></svg>
+        <span id="convertLabel">Convertir a MP3</span>
+      </button>
+      <button class="btn btn-ghost" id="cancelBtn" hidden>Cancelar</button>
+      <button class="btn btn-ghost" id="clearBtn" hidden>Quitar todo</button>
+    </div>
+    <div class="global-status" id="globalStatus" role="status" aria-live="polite"></div>
+  </div>
+
+  <!-- Cómo funciona -->
+  <section class="block">
+    <h2>Cómo funciona</h2>
+    <div class="grid3">
+      <div class="card">
+        <span class="num">1</span>
+        <h3>Sube tu archivo de audio o vídeo</h3>
+        <p>Arrastra y suelta o explora tus archivos. Acepta los formatos que generan teléfonos, navegadores, apps de reuniones, herramientas de podcast y editores, además de vídeo cuando quieres extraer la pista de audio.</p>
+        <ul>
+          <li>Audio: MP3, WAV, M4A, AAC, FLAC, OGG, Opus, AIFF, WMA, AMR, AU, CAF y MP2</li>
+          <li>Vídeo para extraer audio: MP4, MOV, MKV, WebM, AVI, WMV, FLV, M4V, 3GP y MPEG</li>
+          <li>Varios archivos a la vez, en cola</li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="num">2</span>
+        <h3>Elige el formato de salida</h3>
+        <p>Selecciona el formato que encaja con el siguiente paso y ajusta su calidad: bitrate en los formatos con pérdida, bits y frecuencia en los sin pérdida.</p>
+        <ul>
+          <li>12 formatos de salida, modernos y heredados</li>
+          <li>Bitrate de 32 a 384 kbps según el formato</li>
+          <li>También puedes reconvertir al mismo formato para bajar el bitrate</li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="num">3</span>
+        <h3>Descarga el resultado</h3>
+        <p>La conversión ocurre en tu propio navegador: el archivo convertido queda listo para escuchar, descargar o compartir sin que nada se suba a un servidor.</p>
+        <ul>
+          <li>Escucha previa del resultado antes de descargar</li>
+          <li>Descarga con un clic, con el nombre original</li>
+          <li>En el móvil, compártelo por WhatsApp, Telegram o correo</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Características -->
+  <section class="block">
+    <h2>Características</h2>
+    <div class="grid3">
+      <div class="card">
+        <span class="cico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></span>
+        <h3>12 formatos, todas las combinaciones habituales</h3>
+        <p>MP3, WAV, M4A, AAC, FLAC, OGG, Opus, WMA, AIFF, AU, CAF y MP2: consumo cotidiano, edición profesional, entrega web y archivos heredados en una sola página.</p>
+      </div>
+      <div class="card">
+        <span class="cico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg></span>
+        <h3>Funciona en tu navegador, sin instalar nada</h3>
+        <p>Sin app de escritorio, sin línea de comandos y sin plugins. El mismo flujo en iPhone, Android, iPad, Mac y Windows.</p>
+      </div>
+      <div class="card">
+        <span class="cico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg></span>
+        <h3>Calidad acorde al formato</h3>
+        <p>Por defecto: 192 kbps en MP3, M4A, AAC y WMA, 128 kbps en Opus y unos 160 kbps en OGG. WAV, FLAC, AIFF, AU y CAF sin pérdida, a 16 o 24 bits. Y tú puedes cambiarlo todo.</p>
+      </div>
+      <div class="card">
+        <span class="cico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5v5l4.5-2.5L10 9.5z"/></svg></span>
+        <h3>Extrae el audio de cualquier vídeo</h3>
+        <p>Sube un MP4, MOV, MKV, WebM, AVI o WMV y quédate solo con el sonido: invitados de podcast, grabaciones de Zoom y Meet, clases y capturas de pantalla.</p>
+      </div>
+      <div class="card">
+        <span class="cico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 21h16"/></svg></span>
+        <h3>Sin marca de agua, sin registro</h3>
+        <p>El archivo convertido se entrega limpio: sin cortinilla de audio, sin superposición y sin muro de registro antes de descargar.</p>
+      </div>
+      <div class="card">
+        <span class="cico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3.2 8.4-7 10-3.8-1.6-7-5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></span>
+        <h3>Privado de verdad</h3>
+        <p>La conversión se hace en tu dispositivo con un motor de audio local. Tus grabaciones no viajan a ningún servidor ni quedan guardadas en ninguna parte.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Guía de formatos -->
+  <section class="block">
+    <h2>Qué formato elegir</h2>
+    <p class="sub">Los teléfonos exportan en M4A, las apps de reuniones guardan en Opus, los editores piden WAV, los hosts de podcast quieren MP3 y los archivos antiguos están llenos de WMA y AIFF. Esta es la elección rápida:</p>
+    <div class="guide">
+      <div class="guide-row"><div class="gfmt">MP3<span>192 kbps</span></div><p>La compatibilidad más amplia: podcasts, reproductores web, el coche y cualquier aparato. Si dudas, MP3.</p></div>
+      <div class="guide-row"><div class="gfmt">M4A / AAC<span>192 kbps</span></div><p>Dispositivos Apple y streaming moderno. M4A es el contenedor habitual de las notas de voz del iPhone.</p></div>
+      <div class="guide-row"><div class="gfmt">WAV / AIFF<span>16–24 bits</span></div><p>Edición y archivo sin pérdida. WAV en Windows y editores en general; AIFF en el mundo Apple y profesional.</p></div>
+      <div class="guide-row"><div class="gfmt">FLAC<span>Sin pérdida</span></div><p>Calidad de WAV ocupando aproximadamente la mitad. Perfecto para archivar crónicas y másteres.</p></div>
+      <div class="guide-row"><div class="gfmt">OGG / Opus<span>160 / 128 kbps</span></div><p>Audio web compacto. Opus suena muy bien a bitrates bajos: ideal para voz y mensajes largos.</p></div>
+      <div class="guide-row"><div class="gfmt">WMA / AU / CAF / MP2<span>Heredados</span></div><p>Para flujos antiguos o equipos concretos que aún piden estos formatos.</p></div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="block">
+    <h2>Preguntas frecuentes</h2>
+    <div class="faq">
+      <details>
+        <summary>¿Qué formatos de entrada y salida son compatibles?</summary>
+        <p>Entradas de audio: MP3, WAV, M4A, AAC, FLAC, OGG, Opus, AIFF, WMA, AMR, AU, CAF y MP2. Entradas de vídeo para extraer audio: MP4, MOV, MKV, WebM, AVI, WMV, FLV, M4V, 3GP y MPEG. Salidas: MP3, WAV, M4A, AAC, FLAC, OGG, Opus, WMA, AIFF, AU, CAF y MP2, cada una con su bitrate o profundidad de bits ajustable.</p>
+      </details>
+      <details>
+        <summary>¿Mis archivos son privados?</summary>
+        <p>Sí. Todo ocurre en tu navegador: el archivo no se sube a ningún servidor, no hay cuenta ni registro y no queda copia en ninguna parte. Al cerrar la página, desaparece.</p>
+      </details>
+      <details>
+        <summary>¿Bajará la calidad de mi audio al convertirlo?</summary>
+        <p>WAV, FLAC, AIFF, AU y CAF no aplican compresión con pérdida. Los formatos con pérdida usan bitrates prácticos por defecto (192 kbps en MP3, M4A, AAC y WMA; 128 kbps en Opus; unos 160 kbps en OGG) y puedes subirlos hasta 320 kbps. Si tu archivo original ya tiene un bitrate bajo, convertirlo no puede recuperar detalle que nunca se grabó.</p>
+      </details>
+      <details>
+        <summary>¿Puedo convertir un vídeo en audio?</summary>
+        <p>Sí. Sube un vídeo (MP4, MOV, MKV, WebM, AVI y otros) y elige una salida de audio como MP3, WAV, M4A o FLAC. La pista de vídeo se descarta y obtienes un archivo solo de audio.</p>
+      </details>
+      <details>
+        <summary>¿Hay límite de tamaño o duración?</summary>
+        <p>No hay un límite impuesto por la página: el límite es la memoria de tu dispositivo, porque todo se procesa en él. En un ordenador puedes convertir archivos de cientos de megas; en el móvil, para grabaciones muy largas, conviene trabajar con archivos más cortos.</p>
+      </details>
+      <details>
+        <summary>¿Por qué la primera conversión tarda un poco más?</summary>
+        <p>La primera vez se descarga el motor de conversión (unos 30 MB) y queda en la caché del navegador. Las siguientes conversiones arrancan al instante.</p>
+      </details>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Convertidor de audio · Todo el proceso ocurre en tu navegador, sin subir tus archivos.
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.15/dist/umd/ffmpeg.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.2/dist/umd/index.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------- Formatos de salida ---------------- */
+  var FORMATS = [
+    {id:"mp3",  name:"MP3",  use:"Universal, podcasts y coche",      kind:"lossy", def:192, rates:[64,96,128,192,256,320], mime:"audio/mpeg"},
+    {id:"wav",  name:"WAV",  use:"Edición y archivo sin pérdida",    kind:"pcm",   def:16,  mime:"audio/wav"},
+    {id:"m4a",  name:"M4A",  use:"iPhone, Apple y streaming",        kind:"lossy", def:192, rates:[64,96,128,192,256,320], mime:"audio/mp4"},
+    {id:"aac",  name:"AAC",  use:"Streaming moderno",                kind:"lossy", def:192, rates:[64,96,128,192,256,320], mime:"audio/aac"},
+    {id:"flac", name:"FLAC", use:"Sin pérdida, mitad de tamaño",     kind:"flac",  def:16,  mime:"audio/flac"},
+    {id:"ogg",  name:"OGG",  use:"Web y juegos (Vorbis)",            kind:"lossy", def:160, rates:[64,96,128,160,192,256,320], mime:"audio/ogg"},
+    {id:"opus", name:"Opus", use:"Voz compacta, máxima calidad",     kind:"lossy", def:128, rates:[32,48,64,96,128,192,256], mime:"audio/opus"},
+    {id:"wma",  name:"WMA",  use:"Windows y archivos antiguos",      kind:"lossy", def:192, rates:[64,96,128,192,256,320], mime:"audio/x-ms-wma"},
+    {id:"aiff", name:"AIFF", use:"Apple y audio profesional",        kind:"pcm",   def:16,  mime:"audio/aiff"},
+    {id:"au",   name:"AU",   use:"Sistemas heredados (Sun/NeXT)",    kind:"pcm",   def:16,  mime:"audio/basic"},
+    {id:"caf",  name:"CAF",  use:"Apple Core Audio",                 kind:"pcm",   def:16,  mime:"audio/x-caf"},
+    {id:"mp2",  name:"MP2",  use:"Radio y flujos heredados",         kind:"lossy", def:192, rates:[64,96,128,160,192,256,320,384], mime:"audio/mpeg"}
+  ];
+  var fmtById = {};
+  FORMATS.forEach(function(f){ fmtById[f.id]=f; });
+
+  var state = {
+    format: "mp3",
+    bitrate: {},   // por formato
+    bits: {},      // por formato pcm/flac
+    channels: "",
+    files: [],     // {file, el, status, bar, result, duration, outBlob, outName}
+    converting: false,
+    cancel: false
+  };
+  FORMATS.forEach(function(f){
+    if(f.kind==="lossy") state.bitrate[f.id]=f.def; else state.bits[f.id]=f.def;
+  });
+
+  var $ = function(id){ return document.getElementById(id); };
+  var drop=$("drop"), fileInput=$("fileInput"), fileList=$("fileList"),
+      formatsEl=$("formats"), bitrateSel=$("bitrate"), bitsSel=$("bits"),
+      bitrateField=$("bitrateField"), bitsField=$("bitsField"), flacField=$("flacField"),
+      sampleRateSel=$("sampleRate"), normalizeEl=$("normalize"),
+      convertBtn=$("convertBtn"), convertLabel=$("convertLabel"),
+      cancelBtn=$("cancelBtn"), clearBtn=$("clearBtn"),
+      globalStatus=$("globalStatus"), estimateEl=$("estimate"), fmtHint=$("fmtHint");
+
+  /* ---------------- Utilidades ---------------- */
+  function fmtSize(bytes){
+    if(bytes==null || !isFinite(bytes)) return "—";
+    if(bytes<1024) return bytes+" B";
+    var u=["KB","MB","GB"], i=-1;
+    do{ bytes/=1024; i++; }while(bytes>=1024 && i<u.length-1);
+    return bytes.toFixed(bytes>=100?0:1).replace(".",",")+" "+u[i];
+  }
+  function fmtDur(s){
+    if(!s || !isFinite(s)) return "";
+    s=Math.round(s);
+    var h=Math.floor(s/3600), m=Math.floor(s%3600/60), sec=s%60;
+    function p(n){ return (n<10?"0":"")+n; }
+    return (h? h+":"+p(m) : m)+":"+p(sec);
+  }
+  function baseName(name){ return name.replace(/\.[^.]+$/,"") || "audio"; }
+  function extOf(name){ var m=/\.([^.]+)$/.exec(name); return m? m[1].toLowerCase() : ""; }
+  function setGlobal(msg, cls){
+    if(!msg){ globalStatus.className="global-status"; globalStatus.textContent=""; return; }
+    globalStatus.className="global-status on "+(cls||"info");
+    globalStatus.textContent=msg;
+  }
+
+  /* ---------------- Selector de formato ---------------- */
+  var checkSvg = '<span class="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg></span>';
+  FORMATS.forEach(function(f){
+    var b=document.createElement("button");
+    b.type="button"; b.className="fmt"; b.setAttribute("role","radio");
+    b.setAttribute("aria-checked", f.id===state.format ? "true":"false");
+    b.dataset.fmt=f.id;
+    b.innerHTML = checkSvg +
+      '<span class="fname">'+f.name+'</span>' +
+      '<span class="fuse">'+f.use+'</span>' +
+      '<span class="fqual" data-qual></span>';
+    b.addEventListener("click", function(){ selectFormat(f.id); });
+    formatsEl.appendChild(b);
+  });
+
+  function qualLabel(f){
+    if(f.kind==="lossy") return state.bitrate[f.id]+" kbps";
+    if(f.kind==="flac") return "Sin pérdida · "+state.bits[f.id]+" bits";
+    return "PCM · "+state.bits[f.id]+" bits";
+  }
+  function refreshQualLabels(){
+    Array.prototype.forEach.call(formatsEl.children, function(b){
+      var f=fmtById[b.dataset.fmt];
+      b.querySelector("[data-qual]").textContent = qualLabel(f);
+      b.setAttribute("aria-checked", f.id===state.format ? "true":"false");
+    });
+    var cur=fmtById[state.format];
+    fmtHint.textContent = cur.name+" · "+qualLabel(cur);
+    convertLabel.textContent = state.converting ? "Convirtiendo…" : "Convertir a "+cur.name;
+    updateEstimate();
+  }
+
+  function fillQualityControls(){
+    var f=fmtById[state.format];
+    bitrateField.hidden = f.kind!=="lossy";
+    bitsField.hidden = f.kind==="lossy";
+    flacField.hidden = f.kind!=="flac";
+    if(f.kind==="lossy"){
+      bitrateSel.innerHTML="";
+      f.rates.forEach(function(r){
+        var o=document.createElement("option");
+        o.value=r;
+        o.textContent=r+" kbps"+(r===f.def?" (recomendado)": r<=64?" · voz, archivo mínimo": r>=320?" · máxima calidad":"");
+        if(r===state.bitrate[f.id]) o.selected=true;
+        bitrateSel.appendChild(o);
+      });
+    }else{
+      bitsSel.innerHTML="";
+      var opts = f.kind==="flac" ? [16,24] : [16,24,32];
+      opts.forEach(function(bits){
+        var o=document.createElement("option");
+        o.value=bits;
+        o.textContent=bits+" bits"+(bits===16?" (CD, recomendado)": bits===24?" · estudio":" · float");
+        if(bits===state.bits[f.id]) o.selected=true;
+        bitsSel.appendChild(o);
+      });
+    }
+  }
+
+  function selectFormat(id){
+    state.format=id;
+    fillQualityControls();
+    refreshQualLabels();
+  }
+  bitrateSel.addEventListener("change", function(){
+    state.bitrate[state.format]=parseInt(bitrateSel.value,10);
+    refreshQualLabels();
+  });
+  bitsSel.addEventListener("change", function(){
+    state.bits[state.format]=parseInt(bitsSel.value,10);
+    refreshQualLabels();
+  });
+  sampleRateSel.addEventListener("change", updateEstimate);
+  $("flacLevel").addEventListener("change", updateEstimate);
+  Array.prototype.forEach.call($("channels").children, function(b){
+    b.addEventListener("click", function(){
+      state.channels=b.dataset.ch;
+      Array.prototype.forEach.call($("channels").children, function(x){
+        x.setAttribute("aria-pressed", x===b ? "true":"false");
+      });
+      updateEstimate();
+    });
+  });
+
+  function estimateBytes(duration){
+    if(!duration) return null;
+    var f=fmtById[state.format];
+    var sr=parseInt(sampleRateSel.value,10)||44100;
+    var ch=parseInt(state.channels,10)||2;
+    if(f.kind==="lossy") return state.bitrate[f.id]*1000/8*duration;
+    var pcm=sr*(state.bits[f.id]/8)*ch*duration;
+    return f.kind==="flac" ? pcm*0.58 : pcm;
+  }
+  function updateEstimate(){
+    var withDur=state.files.filter(function(x){ return x.duration; });
+    if(!withDur.length){
+      estimateEl.innerHTML = state.files.length
+        ? "El tamaño final depende de la duración del archivo."
+        : "Añade un archivo y aquí verás el tamaño aproximado del resultado.";
+      return;
+    }
+    var total=0, dur=0;
+    withDur.forEach(function(x){ total+=estimateBytes(x.duration)||0; dur+=x.duration; });
+    estimateEl.innerHTML="Tamaño aproximado del resultado: <strong>"+fmtSize(total)+"</strong>"+
+      (withDur.length>1 ? " en total ("+withDur.length+" archivos, "+fmtDur(dur)+")" : " ("+fmtDur(dur)+" de audio)")+
+      " en "+fmtById[state.format].name+" · "+qualLabel(fmtById[state.format])+".";
+  }
+
+  /* ---------------- Archivos ---------------- */
+  var fileIcoSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg>';
+  var trashSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/></svg>';
+
+  function addFiles(list){
+    var added=0;
+    Array.prototype.forEach.call(list, function(file){
+      if(!file || !file.size) return;
+      var item={file:file, duration:0, outBlob:null, outName:"", outUrl:""};
+      var li=document.createElement("li");
+      li.className="file";
+      li.innerHTML=
+        '<div class="file-top">'+
+          '<span class="file-ico">'+fileIcoSvg+'</span>'+
+          '<div class="file-meta"><div class="file-name"></div><div class="file-sub"></div></div>'+
+          '<button type="button" class="icon-btn" aria-label="Quitar archivo">'+trashSvg+'</button>'+
+        '</div>'+
+        '<div class="bar"><i></i></div>'+
+        '<div class="file-status"></div>'+
+        '<div class="result"></div>';
+      li.querySelector(".file-name").textContent=file.name;
+      li.querySelector(".file-sub").textContent=
+        (extOf(file.name)||"archivo").toUpperCase()+" · "+fmtSize(file.size);
+      item.el=li;
+      item.bar=li.querySelector(".bar");
+      item.barFill=li.querySelector(".bar i");
+      item.status=li.querySelector(".file-status");
+      item.result=li.querySelector(".result");
+      item.sub=li.querySelector(".file-sub");
+      li.querySelector(".icon-btn").addEventListener("click", function(){
+        if(state.converting) return;
+        if(item.outUrl) URL.revokeObjectURL(item.outUrl);
+        state.files=state.files.filter(function(x){ return x!==item; });
+        li.remove();
+        syncButtons(); updateEstimate();
+      });
+      fileList.appendChild(li);
+      state.files.push(item);
+      added++;
+      probeDuration(item);
+    });
+    if(added){
+      setGlobal("");
+      syncButtons(); updateEstimate();
+      warmUpEngine();
+    }
+  }
+
+  function probeDuration(item){
+    var url=URL.createObjectURL(item.file);
+    var media=document.createElement(/^(mp4|mov|mkv|webm|avi|wmv|flv|m4v|3gp|3g2|mpeg|mpg|ogv)$/.test(extOf(item.file.name)) ? "video":"audio");
+    media.preload="metadata";
+    media.onloadedmetadata=function(){
+      if(isFinite(media.duration) && media.duration>0){
+        item.duration=media.duration;
+        item.sub.textContent=(extOf(item.file.name)||"archivo").toUpperCase()+" · "+
+          fmtSize(item.file.size)+" · "+fmtDur(item.duration);
+        updateEstimate();
+      }
+      URL.revokeObjectURL(url);
+    };
+    media.onerror=function(){ URL.revokeObjectURL(url); };
+    media.src=url;
+  }
+
+  function syncButtons(){
+    convertBtn.disabled = !state.files.length || state.converting;
+    clearBtn.hidden = !state.files.length || state.converting;
+    cancelBtn.hidden = !state.converting;
+  }
+
+  drop.addEventListener("click", function(){ fileInput.click(); });
+  drop.addEventListener("keydown", function(e){
+    if(e.key==="Enter"||e.key===" "){ e.preventDefault(); fileInput.click(); }
+  });
+  fileInput.addEventListener("change", function(){
+    addFiles(fileInput.files);
+    fileInput.value="";
+  });
+  ["dragenter","dragover"].forEach(function(ev){
+    drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add("over"); });
+  });
+  ["dragleave","drop"].forEach(function(ev){
+    drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove("over"); });
+  });
+  drop.addEventListener("drop", function(e){
+    if(e.dataTransfer && e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+  });
+  document.addEventListener("paste", function(e){
+    if(e.clipboardData && e.clipboardData.files.length) addFiles(e.clipboardData.files);
+  });
+  clearBtn.addEventListener("click", function(){
+    state.files.forEach(function(x){ if(x.outUrl) URL.revokeObjectURL(x.outUrl); });
+    state.files=[]; fileList.innerHTML="";
+    setGlobal(""); syncButtons(); updateEstimate();
+  });
+
+  /* ---------------- Motor FFmpeg (WASM) ---------------- */
+  var ffmpeg=null, ffmpegLoading=null, currentItem=null;
+  var CORE_BASE="https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd";
+  var FFMPEG_BASE="https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.15/dist/umd";
+
+  function loadEngine(){
+    if(ffmpeg) return Promise.resolve(ffmpeg);
+    if(ffmpegLoading) return ffmpegLoading;
+    if(typeof FFmpegWASM==="undefined" || typeof FFmpegUtil==="undefined"){
+      return Promise.reject(new Error("sin-motor"));
+    }
+    ffmpegLoading=(async function(){
+      var ff=new FFmpegWASM.FFmpeg();
+      ff.on("progress", function(ev){
+        if(currentItem && ev && isFinite(ev.progress)){
+          var pct=Math.max(0,Math.min(100,Math.round(ev.progress*100)));
+          currentItem.barFill.style.width=pct+"%";
+          setItemStatus(currentItem, "Convirtiendo… "+pct+" %");
+        }
+      });
+      var toBlobURL=FFmpegUtil.toBlobURL;
+      await ff.load({
+        coreURL: await toBlobURL(CORE_BASE+"/ffmpeg-core.js","text/javascript"),
+        wasmURL: await toBlobURL(CORE_BASE+"/ffmpeg-core.wasm","application/wasm"),
+        workerURL: await toBlobURL(FFMPEG_BASE+"/814.ffmpeg.js","text/javascript")
+      });
+      ffmpeg=ff;
+      return ff;
+    })();
+    ffmpegLoading.catch(function(){ ffmpegLoading=null; });
+    return ffmpegLoading;
+  }
+  function warmUpEngine(){
+    /* Precarga silenciosa: la primera conversión no espera la descarga. */
+    loadEngine().catch(function(){ /* el plan B nativo cubrirá WAV/MP3/etc. */ });
+  }
+
+  function ffmpegArgs(inputName, outputName){
+    var f=fmtById[state.format];
+    var args=["-i",inputName,"-vn","-map_metadata","0"];
+    if(normalizeEl.checked) args.push("-af","loudnorm=I=-16:TP=-1.5:LRA=11");
+    if(state.channels) args.push("-ac",state.channels);
+    if(sampleRateSel.value) args.push("-ar",sampleRateSel.value);
+    var bits=state.bits[f.id], br=state.bitrate[f.id];
+    switch(f.id){
+      case "mp3":  args.push("-codec:a","libmp3lame","-b:a",br+"k","-id3v2_version","3"); break;
+      case "wav":  args.push("-codec:a", bits===32?"pcm_f32le": bits===24?"pcm_s24le":"pcm_s16le"); break;
+      case "m4a":  args.push("-codec:a","aac","-b:a",br+"k","-movflags","+faststart"); break;
+      case "aac":  args.push("-codec:a","aac","-b:a",br+"k","-f","adts"); break;
+      case "flac":
+        args.push("-codec:a","flac","-compression_level",$("flacLevel").value);
+        if(bits===24) args.push("-sample_fmt","s32","-bits_per_raw_sample","24");
+        else args.push("-sample_fmt","s16");
+        break;
+      case "ogg":  args.push("-codec:a","libvorbis","-b:a",br+"k"); break;
+      case "opus": args.push("-codec:a","libopus","-b:a",br+"k","-vbr","on","-application","audio"); break;
+      case "wma":  args.push("-codec:a","wmav2","-b:a",br+"k"); break;
+      case "aiff": args.push("-codec:a", bits===32?"pcm_f32be": bits===24?"pcm_s24be":"pcm_s16be"); break;
+      case "au":   args.push("-codec:a", bits===32?"pcm_f32be": bits===24?"pcm_s24be":"pcm_s16be","-f","au"); break;
+      case "caf":  args.push("-codec:a", bits===32?"pcm_f32le": bits===24?"pcm_s24le":"pcm_s16le","-f","caf"); break;
+      case "mp2":  args.push("-codec:a","mp2","-b:a",br+"k"); break;
+    }
+    args.push(outputName);
+    return args;
+  }
+
+  async function convertWithFfmpeg(item){
+    var ff=await loadEngine();
+    var ext=extOf(item.file.name)||"bin";
+    var inputName="entrada."+ext;
+    var outputName="salida."+state.format;
+    await ff.writeFile(inputName, await FFmpegUtil.fetchFile(item.file));
+    try{
+      var code=await ff.exec(ffmpegArgs(inputName, outputName));
+      if(code!==0) throw new Error("ffmpeg-"+code);
+      var data=await ff.readFile(outputName);
+      return new Blob([data.buffer], {type:fmtById[state.format].mime});
+    }finally{
+      try{ await ff.deleteFile(inputName); }catch(e){}
+      try{ await ff.deleteFile(outputName); }catch(e){}
+    }
+  }
+
+  /* ---------------- Plan B nativo (sin motor) ----------------
+     Si el motor WASM no puede cargar (sin conexión, navegador antiguo),
+     el navegador decodifica el audio y codificamos WAV, AIFF, AU, CAF
+     y MP3 (lamejs) directamente. */
+  var NATIVE_OK={wav:1,aiff:1,au:1,caf:1,mp3:1};
+
+  async function decodeNative(file){
+    var buf=await file.arrayBuffer();
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC) throw new Error("sin-webaudio");
+    var ctx=new AC();
+    try{
+      return await ctx.decodeAudioData(buf);
+    }finally{
+      if(ctx.close) ctx.close();
+    }
+  }
+  function channelsOf(buffer){
+    var want=parseInt(state.channels,10)||0;
+    var n=buffer.numberOfChannels;
+    var L=buffer.getChannelData(0);
+    var R=n>1? buffer.getChannelData(1) : L;
+    if(want===1){
+      if(n===1) return [L];
+      var mono=new Float32Array(L.length);
+      for(var i=0;i<L.length;i++) mono[i]=(L[i]+R[i])/2;
+      return [mono];
+    }
+    if(want===2) return [L,R];
+    var out=[]; for(var c=0;c<n;c++) out.push(buffer.getChannelData(c));
+    return out;
+  }
+  function resample(chans, fromRate, toRate){
+    if(!toRate || toRate===fromRate) return chans;
+    var ratio=fromRate/toRate;
+    return chans.map(function(ch){
+      var len=Math.floor(ch.length/ratio), out=new Float32Array(len);
+      for(var i=0;i<len;i++){
+        var pos=i*ratio, i0=Math.floor(pos), frac=pos-i0;
+        var a=ch[i0]||0, b=ch[Math.min(i0+1,ch.length-1)]||0;
+        out[i]=a+(b-a)*frac;
+      }
+      return out;
+    });
+  }
+  function normalizeChans(chans){
+    if(!normalizeEl.checked) return chans;
+    var sum=0,count=0;
+    chans.forEach(function(ch){ for(var i=0;i<ch.length;i+=4){ sum+=ch[i]*ch[i]; count++; } });
+    var rms=Math.sqrt(sum/Math.max(1,count));
+    if(!rms) return chans;
+    var target=Math.pow(10,-16/20); /* aprox. -16 LUFS en RMS */
+    var gain=Math.min(target/rms, 8);
+    var peak=0;
+    chans.forEach(function(ch){ for(var i=0;i<ch.length;i++){ var v=Math.abs(ch[i]*gain); if(v>peak)peak=v; } });
+    if(peak>0.89) gain*=0.89/peak;
+    return chans.map(function(ch){
+      var out=new Float32Array(ch.length);
+      for(var i=0;i<ch.length;i++) out[i]=ch[i]*gain;
+      return out;
+    });
+  }
+  function interleave(chans){
+    var frames=chans[0].length, n=chans.length, out=new Float32Array(frames*n);
+    for(var i=0;i<frames;i++) for(var c=0;c<n;c++) out[i*n+c]=chans[c][i];
+    return out;
+  }
+  function pcmBytes(samples, bits, bigEndian){
+    var bytesPer=bits/8, buf=new ArrayBuffer(samples.length*bytesPer), v=new DataView(buf);
+    for(var i=0;i<samples.length;i++){
+      var s=Math.max(-1,Math.min(1,samples[i])), off=i*bytesPer;
+      if(bits===16) v.setInt16(off, Math.round(s*32767), !bigEndian);
+      else if(bits===24){
+        var val=Math.round(s*8388607);
+        if(bigEndian){ v.setUint8(off,(val>>16)&255); v.setUint8(off+1,(val>>8)&255); v.setUint8(off+2,val&255); }
+        else{ v.setUint8(off,val&255); v.setUint8(off+1,(val>>8)&255); v.setUint8(off+2,(val>>16)&255); }
+      }
+      else v.setFloat32(off, s, !bigEndian);
+    }
+    return new Uint8Array(buf);
+  }
+  function strBytes(s){ var a=new Uint8Array(s.length); for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i); return a; }
+  function u32le(n){ var b=new Uint8Array(4); new DataView(b.buffer).setUint32(0,n,true); return b; }
+  function u16le(n){ var b=new Uint8Array(2); new DataView(b.buffer).setUint16(0,n,true); return b; }
+  function u32be(n){ var b=new Uint8Array(4); new DataView(b.buffer).setUint32(0,n,false); return b; }
+  function u16be(n){ var b=new Uint8Array(2); new DataView(b.buffer).setUint16(0,n,false); return b; }
+  function join(parts){
+    var len=parts.reduce(function(a,p){return a+p.length;},0), out=new Uint8Array(len), off=0;
+    parts.forEach(function(p){ out.set(p,off); off+=p.length; });
+    return out;
+  }
+  function encodePcmContainer(format, chans, sampleRate, bits){
+    var nCh=chans.length, samples=interleave(chans), frames=chans[0].length;
+    var blockAlign=nCh*(bits/8);
+    if(format==="wav"){
+      var data=pcmBytes(samples,bits,false);
+      return join([
+        strBytes("RIFF"),u32le(36+data.length),strBytes("WAVEfmt "),u32le(16),
+        u16le(bits===32?3:1),u16le(nCh),u32le(sampleRate),u32le(sampleRate*blockAlign),
+        u16le(blockAlign),u16le(bits),strBytes("data"),u32le(data.length),data
+      ]);
+    }
+    if(format==="aiff"){
+      var dataA=pcmBytes(samples,bits,true);
+      /* 80-bit extended float for sample rate */
+      var ext=new Uint8Array(10), dv=new DataView(ext.buffer);
+      var exp=Math.floor(Math.log2(sampleRate)), mant=sampleRate/Math.pow(2,exp);
+      dv.setUint16(0,exp+16383,false);
+      dv.setUint32(2,Math.floor(mant*0x80000000),false);
+      dv.setUint32(6,0,false);
+      var commSize=18, ssndSize=8+dataA.length;
+      return join([
+        strBytes("FORM"),u32be(4+8+commSize+8+ssndSize),strBytes("AIFF"),
+        strBytes("COMM"),u32be(commSize),u16be(nCh),u32be(frames),u16be(bits),ext,
+        strBytes("SSND"),u32be(ssndSize),u32be(0),u32be(0),dataA
+      ]);
+    }
+    if(format==="au"){
+      var enc=bits===32?7: bits===24?4:3;
+      var dataU=pcmBytes(samples,bits,true);
+      return join([
+        strBytes(".snd"),u32be(24),u32be(dataU.length),u32be(enc),
+        u32be(sampleRate),u32be(nCh),dataU
+      ]);
+    }
+    /* caf */
+    var dataC=pcmBytes(samples,bits,false);
+    var desc=new Uint8Array(32), ddv=new DataView(desc.buffer);
+    ddv.setFloat64(0,sampleRate,false);
+    desc.set(strBytes("lpcm"),8);
+    ddv.setUint32(12, bits===32?1:0, false);       /* flags: float */
+    ddv.setUint32(16,blockAlign,false);
+    ddv.setUint32(20,1,false);
+    ddv.setUint32(24,nCh,false);
+    ddv.setUint32(28,bits,false);
+    var sizeHi=new Uint8Array(4), sizeLo=u32be(dataC.length+4);
+    return join([
+      strBytes("caff"),u16be(1),u16be(0),
+      strBytes("desc"),u32be(0),u32be(32),desc,
+      strBytes("data"),sizeHi,sizeLo,u32be(0),dataC
+    ]);
+  }
+  function encodeMp3(chans, sampleRate, kbps){
+    if(typeof lamejs==="undefined") throw new Error("sin-lame");
+    var nCh=Math.min(2,chans.length);
+    var enc=new lamejs.Mp3Encoder(nCh, sampleRate, kbps);
+    function to16(ch){
+      var out=new Int16Array(ch.length);
+      for(var i=0;i<ch.length;i++) out[i]=Math.max(-32768,Math.min(32767,Math.round(ch[i]*32767)));
+      return out;
+    }
+    var L=to16(chans[0]), R=nCh>1? to16(chans[1]) : null;
+    var parts=[], block=1152;
+    for(var i=0;i<L.length;i+=block){
+      var l=L.subarray(i,i+block), r=R? R.subarray(i,i+block):null;
+      var d=r? enc.encodeBuffer(l,r) : enc.encodeBuffer(l);
+      if(d.length) parts.push(new Uint8Array(d));
+    }
+    var end=enc.flush();
+    if(end.length) parts.push(new Uint8Array(end));
+    return join(parts);
+  }
+  async function convertNative(item){
+    var buffer=await decodeNative(item.file);
+    var targetRate=parseInt(sampleRateSel.value,10)||buffer.sampleRate;
+    var chans=channelsOf(buffer);
+    chans=resample(chans, buffer.sampleRate, targetRate);
+    chans=normalizeChans(chans);
+    var f=fmtById[state.format];
+    var bytes;
+    if(f.id==="mp3") bytes=encodeMp3(chans, targetRate, state.bitrate.mp3);
+    else bytes=encodePcmContainer(f.id, chans, targetRate, state.bits[f.id]);
+    return new Blob([bytes.buffer], {type:f.mime});
+  }
+
+  /* ---------------- Conversión ---------------- */
+  function setItemStatus(item, msg, cls){
+    item.status.textContent=msg||"";
+    item.status.className="file-status"+(msg?" on":"")+(cls?" "+cls:"");
+  }
+  function showResult(item){
+    item.result.innerHTML="";
+    item.result.classList.add("on");
+    var audio=document.createElement("audio");
+    audio.controls=true; audio.preload="metadata"; audio.src=item.outUrl;
+    audio.setAttribute("aria-label","Escuchar "+item.outName);
+    var dl=document.createElement("a");
+    dl.className="btn btn-green"; dl.href=item.outUrl; dl.download=item.outName;
+    dl.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 21h16"/></svg> Descargar';
+    item.result.appendChild(audio);
+    item.result.appendChild(dl);
+    var outFile=null;
+    try{ outFile=new File([item.outBlob], item.outName, {type:item.outBlob.type}); }catch(e){}
+    if(outFile && navigator.canShare && navigator.canShare({files:[outFile]})){
+      var sh=document.createElement("button");
+      sh.type="button"; sh.className="btn btn-ghost"; sh.textContent="Compartir";
+      sh.addEventListener("click", function(){
+        navigator.share({files:[outFile], title:item.outName}).catch(function(){});
+      });
+      item.result.appendChild(sh);
+    }
+  }
+
+  async function convertOne(item){
+    currentItem=item;
+    item.bar.classList.add("on");
+    item.barFill.style.width="4%";
+    item.result.classList.remove("on");
+    setItemStatus(item,"Preparando…");
+    var blob=null, usedNative=false;
+    try{
+      blob=await convertWithFfmpeg(item);
+    }catch(err){
+      if(state.cancel) throw err;
+      if(NATIVE_OK[state.format]){
+        setItemStatus(item,"El motor principal no ha podido cargar; convierto con el motor del navegador…");
+        blob=await convertNative(item);
+        usedNative=true;
+      }else{
+        throw err;
+      }
+    }
+    if(item.outUrl) URL.revokeObjectURL(item.outUrl);
+    item.outBlob=blob;
+    item.outName=baseName(item.file.name)+"."+state.format;
+    item.outUrl=URL.createObjectURL(blob);
+    item.barFill.style.width="100%";
+    setItemStatus(item,
+      "Listo: "+item.outName+" · "+fmtSize(blob.size)+
+      " ("+fmtById[state.format].name+" · "+qualLabel(fmtById[state.format])+")"+
+      (usedNative?" · motor del navegador":""),
+      "ok");
+    showResult(item);
+    currentItem=null;
+  }
+
+  convertBtn.addEventListener("click", async function(){
+    if(!state.files.length || state.converting) return;
+    state.converting=true; state.cancel=false;
+    syncButtons(); refreshQualLabels();
+    var ok=0, failed=0;
+    setGlobal("Cargando el motor de conversión… La primera vez puede tardar unos segundos.","info");
+    for(var i=0;i<state.files.length;i++){
+      if(state.cancel) break;
+      var item=state.files[i];
+      try{
+        await convertOne(item);
+        ok++;
+        setGlobal("");
+      }catch(err){
+        if(state.cancel){
+          setItemStatus(item,"Conversión cancelada.","err");
+          item.bar.classList.remove("on");
+          break;
+        }
+        failed++;
+        item.bar.classList.remove("on");
+        setItemStatus(item,
+          "No se ha podido convertir este archivo. Puede que el formato de entrada no sea compatible o que el archivo esté dañado. Prueba con otro formato de salida.","err");
+      }
+    }
+    state.converting=false; currentItem=null;
+    syncButtons(); refreshQualLabels();
+    if(state.cancel){
+      setGlobal("Conversión cancelada. Puedes volver a intentarlo cuando quieras.","warn");
+    }else if(ok && !failed){
+      setGlobal(ok===1
+        ? "Conversión terminada. Escúchala o descárgala justo encima."
+        : ok+" archivos convertidos. Descárgalos uno a uno justo encima.","info");
+    }else if(ok && failed){
+      setGlobal(ok+" convertido(s) y "+failed+" con error. Revisa el mensaje de cada archivo.","warn");
+    }else if(failed){
+      setGlobal("No se ha podido convertir. Si no tienes conexión, la primera conversión necesita descargar el motor; con conexión debería funcionar.","err");
+    }
+  });
+
+  cancelBtn.addEventListener("click", function(){
+    state.cancel=true;
+    if(ffmpeg){
+      try{ ffmpeg.terminate(); }catch(e){}
+      ffmpeg=null; ffmpegLoading=null;
+    }
+  });
+
+  /* ---------------- Arranque ---------------- */
+  fillQualityControls();
+  refreshQualLabels();
+  syncButtons();
+  updateEstimate();
+})();
+</script>
+</body>
+</html>
